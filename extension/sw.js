@@ -1,74 +1,39 @@
-async function toggleOnActiveTab() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id) return;
-
-  function send() {
-    chrome.tabs.sendMessage(tab.id, { type: "TOGGLE" }, () => {
-      const err = chrome.runtime.lastError;
-      if (err) console.debug("sendMessage error (expected if not injected yet):", err.message);
-    });
+// Only the top-level Slides content script can request the CORS fallback.
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message?.type !== 'DOWNLOAD_IMAGE') return;
+  const isSlides = url => /^https:\/\/docs\.google\.com\/presentation\/(?:u\/\d+\/)?d\/[\w-]+(?:\/|$)/.test(url);
+  if (!chrome.downloads?.download || sender.id !== chrome.runtime.id || sender.frameId !== 0 || !sender.tab?.id ||
+      !isSlides(sender.tab.url) || !isSlides(sender.url) ||
+      typeof message.url !== 'string' || !/^https:\/\/(?:[\w-]+\.)*googleusercontent\.com\//i.test(message.url)) {
+    respond({ok: false});
+    return;
   }
-
-  // Try to send first. If no receiver, inject content.js, then send again.
-  chrome.tabs.sendMessage(tab.id, { type: "TOGGLE" }, async (response) => {
-    if (chrome.runtime.lastError) {
-      try {
-        await chrome.scripting.executeScript({
-          target: { tabId: tab.id, allFrames: true },
-          files: ["content.js"]
-        });
-        send();
-      } catch (e) {
-        console.error("Injection failed:", e);
-      }
-    }
-  });
-}
-
-// Listen for download requests from content script
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg.type === 'DOWNLOAD_IMAGE') {
-    handleImageDownload(msg.url, msg.filename, sendResponse);
-    return true; // Will respond asynchronously
-  }
+  chrome.downloads.download({url: message.url}).then(
+    id => respond({ok: Number.isInteger(id)}),
+    () => respond({ok: false})
+  );
+  return true;
 });
 
-async function handleImageDownload(url, filename, sendResponse) {
+chrome.commands.onCommand.addListener(async command => {
+  if (command !== 'toggle-highlight') return;
   try {
-    if (url.startsWith('filesystem:')) {
-      // For filesystem URLs, fetch and create a blob download
-      const response = await fetch(url);
-      const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      
-      await chrome.downloads.download({
-        url: blobUrl,
-        filename: filename,
-        saveAs: false
+    const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
+    if (!tab?.id || !tab.url?.startsWith('https://docs.google.com/presentation/')) return;
+    const send = type => chrome.tabs.sendMessage(tab.id, {type}, {frameId: 0});
+    let status;
+    try {
+      status = await send('STATUS');
+    } catch {
+      // A tab opened before installation may have no content script.
+      await chrome.scripting.executeScript({
+        target: {tabId: tab.id},
+        files: chrome.runtime.getManifest().content_scripts[0].js
       });
-      
-      // Clean up blob URL after a delay
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-      sendResponse({ success: true });
-    } else {
-      // For regular URLs, use downloads API directly
-      await chrome.downloads.download({
-        url: url,
-        filename: filename,
-        saveAs: false
-      });
-      sendResponse({ success: true });
+      status = await send('STATUS');
     }
+    await send(status.enabled ? 'CLEANUP' : 'START');
   } catch (error) {
-    console.error('Download failed:', error);
-    sendResponse({ success: false, error: error.message });
+    console.warn('Accio Imago: shortcut unavailable', error.message);
   }
-}
-
-chrome.commands.onCommand.addListener((cmd) => {
-  if (cmd === "toggle-highlight") toggleOnActiveTab();
-});
-
-chrome.action.onClicked.addListener(() => {
-  toggleOnActiveTab();
 });

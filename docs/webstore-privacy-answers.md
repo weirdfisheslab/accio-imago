@@ -1,33 +1,33 @@
-# Accio Imago — Chrome Web Store Privacy Form Answers
+# Chrome Web Store privacy form
 
-## Open Source
-This extension is open source. The source code is publicly available, allowing transparency and community review of all functionality and data handling practices.
+For the ZIP-capable release. Use only the permissions present in the submitted package. The [public policy](privacy-policy.md) covers English and Simplified Chinese.
 
-## Remote Code
-- **Select**: "No, I do not use remote code"
-- **Note**: The extension does not load or execute remote JavaScript. It operates entirely locally in the browser.
+## Single purpose
 
-## Permission Justifications
+Save images from Google Slides to the user’s device, individually or in a ZIP for the current slide or the entire presentation.
 
-### scripting
-"Used to inject the content script into the active tab when the user starts download mode on Google Slides. Required to highlight images and enable click-to-download functionality."
+## Permission justifications
 
-### storage
-"Used to store minimal local state for the extension interface (e.g., whether download mode is active). No user data or authentication tokens are stored."
+- **Google Docs host access:** Identify Google Slides presentations, locate images on the slide, and request Google’s built-in PowerPoint export when the user chooses the whole presentation. Chrome grants host access at the origin level; the extension targets presentation pages.
+- **`scripting`:** Run the packaged download controls in the active Slides tab so the user can highlight and save images.
+- **`downloads`:** Save Google-hosted images when the page cannot read their bytes. Match download events against extension-initiated saves so only completed downloads count toward the optional review invitation. The extension does not query download history.
 
-### downloads
-"Used to initiate image file downloads when the user clicks on an image in the presentation."
+No `storage` permission is requested. The extension uses local IndexedDB for one value: a download count capped at three or a dismissal marker replacing that count.
 
-### host permissions
-"Limited access to `https://docs.google.com/presentation/*` to detect and interact with images in Google Slides presentations. No other domains are accessed."
+## Remote code
 
-## Data Usage Selections
+**No.** All executable code, including ZIP processing, must ship in the extension. Images and Google’s PowerPoint export are data. The extension does not execute code from the presentation or a remote server.
 
-### Select (None)
-Since the extension is free and requires no authentication, **no data usage categories should be selected**.
+## Data usage
 
-## Single Purpose Description
-"Allows users to download images from Google Slides presentations with one click, highlighting images and initiating downloads only when explicitly requested by the user."
+**Collection categories: none** for the described build if the form asks about data collected or transmitted off-device beyond requests needed to retrieve the user’s own files from their source. The extension processes website content and pointer interactions locally. The download count stays local. There is no developer backend, account, analytics or advertising. Google receives normal image/export requests through the browser’s existing session. Opening the optional review link navigates to the store.
 
-## Product Description (Store Listing Details)
-"Accio Imago enables you to download high-quality images and GIFs from Google Slides with a single click. Activate download mode from the popup, hover over images to highlight them, and click to save. Works exclusively on Google Slides presentations, collects no user data, and downloads only what you explicitly select."
+If the form asks about **access or processing**, disclose website content (image references, image bytes and the exported presentation), the active Slides URL and user activity (hover, click and local download count). If it asks about **all** off-device requests, include the presentation identifier sent to Google for export and image URLs requested from their hosts. Check actual request destinations before certifying.
+
+Confirm that data is never sold, used for unrelated purposes, or used to assess creditworthiness or for lending. Provide the public URL of the released [privacy policy](privacy-policy.md) and verify it is accessible when signed out.
+
+## Release checklist
+
+- Compare the packaged manifest and code to these justifications. Document any additional host grants and remove unused answers. Confirm both ZIP actions, local extraction and a clear failure when Google denies export.
+- Inspect network traffic and IndexedDB after each download path. Verify that only the count or dismissal marker persists, the review link opens only on click, and no tracking or presentation details reach the developer.
+- Verify the developer contact in the listing, localized [store copy](webstore-listing.md) and [screenshots](webstore-screenshots.md). Confirm an open-source license before using the licensed wording.

@@ -1,146 +1,65 @@
-const startBtn = document.getElementById('startBtn');
-const stopBtn = document.getElementById('stopBtn');
-const initialState = document.getElementById('initialState');
-const activeState = document.getElementById('activeState');
+const $ = selector => document.querySelector(selector);
+const text = key => chrome.i18n.getMessage(key);
+document.documentElement.lang = chrome.i18n.getUILanguage();
+document.querySelectorAll('[data-msg]').forEach(el => el.textContent = text(el.dataset.msg));
 
-let isActive = false;
-let currentTabId = null;
-
-// Get current active tab
-async function getCurrentTab() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tab;
-}
-
-// Check if URL is a Google Slides presentation
-function isGoogleSlidesUrl(url) {
-  return url && url.includes('https://docs.google.com/presentation/');
-}
-
-function getContentStatus(tabId) {
-  return new Promise((resolve) => {
-    chrome.tabs.sendMessage(tabId, { type: 'STATUS' }, (response) => {
-      if (chrome.runtime.lastError) {
-        resolve(false);
+async function initialize() {
+  const [tab] = await chrome.tabs.query({active: true, currentWindow: true});
+  if (!/^https:\/\/docs\.google\.com\/presentation\/(?:u\/\d+\/)?d\/[^/]+/.test(tab?.url)) {
+    $('#notice').textContent = text('openDeck');
+    return;
+  }
+  const send = message => chrome.tabs.sendMessage(tab.id, message, {frameId: 0});
+  let state;
+  try {
+    state = await send({type: 'STATUS'});
+  } catch {
+    // Tabs that were already open when Chrome installed the extension.
+    await chrome.scripting.executeScript({
+      target: {tabId: tab.id}, files: chrome.runtime.getManifest().content_scripts[0].js
+    });
+    state = await send({type: 'STATUS'});
+  }
+  if (typeof state?.enabled !== 'boolean') throw Error('Missing status');
+  $('#pick span').textContent = text(state.enabled ? 'stopPicking' : 'startPicking');
+  $('#tip').textContent = text(state.enabled ? 'activeHelp' : 'pickHelp');
+  const binding = (await chrome.commands.getAll()).find(cmd => cmd.name === 'toggle-highlight');
+  if (binding?.shortcut) {
+    $('kbd').textContent = binding.shortcut;
+    $('kbd').hidden = false;
+  }
+  $('#actions').hidden = false;
+  $('#actions').addEventListener('click', async event => {
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    const scope = button.dataset.scope;
+    const buttons = document.querySelectorAll('#actions button');
+    buttons.forEach(b => b.disabled = true);
+    try {
+      const result = await send(scope ? {type: 'BULK', scope} :
+        {type: state.enabled ? 'CLEANUP' : 'START'});
+      if (result?.busy) {
+        $('#notice').textContent = text('exportBusy');
+        buttons.forEach(b => b.disabled = false);
         return;
       }
-      resolve(Boolean(response?.enabled));
-    });
+      if (!result?.ok) throw Error('Unable to start');
+      window.close();
+    } catch {
+      $('#notice').textContent = text('reloadDeck');
+      buttons.forEach(b => b.disabled = false);
+    }
   });
-}
-
-// Check on popup load if we're on a Google Slides page
-async function initializePopup() {
-  const tab = await getCurrentTab();
-
-  if (!isGoogleSlidesUrl(tab.url)) {
-    startBtn.disabled = true;
-    startBtn.style.opacity = '0.5';
-    startBtn.style.cursor = 'not-allowed';
-
-    const warning = document.createElement('div');
-    warning.classList.add('warning-box');
-    warning.innerHTML = '<strong>⚠️ Not a Google Slides</strong><br>Open a Google Slides presentation to use this extension.';
-    initialState.insertAdjacentElement('beforebegin', warning);
-    initialState.classList.add('hidden');
-    return;
-  }
-
-  const enabled = await getContentStatus(tab.id);
-  if (enabled) {
-    await stopDownloadMode(tab);
-  }
-}
-
-function setBillingUI({ plan, freeExportsRemaining }) {
-  // Billing UI no longer needed for free extension
-}
-
-async function refreshEntitlement() {
-  // Entitlement checks no longer needed for free extension
-}
-
-async function checkLogin() {
-  // Login no longer required - always show download interface
-  initialState.classList.remove('hidden');
-}
-
-startBtn.addEventListener('click', async () => {
-  const tab = await getCurrentTab();
-
-  // Double check it's a Google Slides tab
-  if (!isGoogleSlidesUrl(tab.url)) {
-    alert('Please open a Google Slides presentation first.');
-    return;
-  }
-
-  currentTabId = tab.id;
-  isActive = true;
-
-  try {
-    // Inject content script only in current tab
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id, allFrames: true },
-      files: ["content.js"]
+  const review = await chrome.runtime.sendMessage({type: 'REVIEW_STATUS'});
+  if (review?.eligible) {
+    $('aside').hidden = false;
+    $('aside').addEventListener('click', event => {
+      if (!event.target.closest('button,a')) return;
+      $('aside').hidden = true;
+      chrome.runtime.sendMessage({type: 'REVIEW_HIDE'}).catch(() => {});
     });
-
-    // Send message to enable highlighting
-    chrome.tabs.sendMessage(tab.id, { type: 'TOGGLE' }, () => {
-      chrome.runtime.lastError; // ignore errors
-    });
-  } catch (error) {
-    console.error('Failed to inject:', error);
-    isActive = false;
-    return;
-  }
-
-  updateUI();
-
-  // Close the popup after starting
-  window.close();
-});
-
-stopBtn.addEventListener('click', async () => {
-  const tab = await getCurrentTab();
-  await stopDownloadMode(tab);
-});
-
-async function stopDownloadMode(tab) {
-  isActive = false;
-
-  // Send message to disable and cleanup
-  chrome.tabs.sendMessage(tab.id, { type: 'CLEANUP' }, () => {
-    chrome.runtime.lastError; // ignore errors
-  });
-
-  updateUI();
-}
-
-function updateUI() {
-  // Always allow UI updates since no login required
-  if (isActive) {
-    initialState.classList.add('hidden');
-    activeState.classList.remove('hidden');
-  } else {
-    initialState.classList.remove('hidden');
-    activeState.classList.add('hidden');
   }
 }
-
-// Initialize UI and check if on Google Slides
-initializePopup();
-
-function openFeedback(event) {
-  event.preventDefault();
-  chrome.tabs.create({ url: 'https://forms.gle/YOUR_FEEDBACK_FORM_ID' });
-}
-
-function openSupport(event) {
-  event.preventDefault();
-  chrome.tabs.create({ url: 'https://YOUR_SUPPORT_URL.com' });
-}
-
-document.getElementById('reviewLink').addEventListener('click', (event) => {
-  event.preventDefault();
-  chrome.tabs.create({ url: 'https://chromewebstore.google.com/detail/accio-imago-download-imag/geiiegcdagboeemhdlombhmapghbfbce' });
+initialize().catch(() => {
+  if ($('#actions').hidden) $('#notice').textContent = text('reloadDeck');
 });

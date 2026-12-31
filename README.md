@@ -1,115 +1,31 @@
-# Accio Imago 🖼️
+# Accio Imago
 
-A Chrome Extension to download high-quality images from Google Slides with ease.
+Save images and animated GIFs from Google Slides for free. No extension account, usage limits, ads or analytics. The interface follows Chrome’s language (English or Simplified Chinese).
 
-## Features
+## Try the extension
 
-- **Google Slides only**: Works exclusively on Google Slides presentations
-- **Smart image detection**: Automatically detects SVG image elements used by Google Slides
-- **One-click download**: Hover over images and click to download high-quality deeplinks
-- **GIF support**: Downloads GIFs and animated images, unlike other extensions that only handle static images
-- **Persistent stop button**: Always visible so you can stop at any time
-- **Clean workflow**: Automatically injects and cleans up when done
+Install the [published version](https://chromewebstore.google.com/detail/geiiegcdagboeemhdlombhmapghbfbce). To try the 2.0 changes locally in Chrome 124 or later, open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select `extension/`. Reload any open Slides tabs.
 
-## Installation
+Open a presentation, then click Accio Imago in the toolbar.
 
-You can install Accio Imago in two ways:
+- **Select an image**: click a highlighted image to save it. Repeat for more images. Press Escape to finish. Reopening the popup shows the current mode. The default shortcut is Alt+H.
+- **Current slide**: save accessible images from the editing surface in a ZIP. Repeated sources are included once. Images blocked by cross-origin restrictions may be skipped.
+- **Entire presentation**: request Google’s PowerPoint export and extract supported image files from its media folder locally. Requires permission to export. The archive may include theme assets and omit linked images. The order is the export’s media order. Google may resize, convert or deduplicate images.
 
-### Option 1: Install from Chrome Web Store (Recommended)
-
-1. Visit the [Chrome Web Store page](https://chromewebstore.google.com/detail/accio-imago-download-imag/geiiegcdagboeemhdlombhmapghbfbce)
-2. Click **"Add to Chrome"**
-3. Confirm the installation in the popup dialog
-4. The extension will be automatically installed and ready to use
-
-### Option 2: Install from Zip File (Manual Installation)
-
-1. Download the `accio-imago-extension.zip` file from this repository
-2. Extract the zip file to a folder on your computer
-3. Open Chrome and navigate to `chrome://extensions/`
-4. Enable **Developer mode** (toggle in the top right corner)
-5. Click **"Load unpacked"** button
-6. Select the extracted folder (the folder containing `manifest.json`, `popup.html`, etc.)
-7. The "Accio Imago - Download images from Google Slides" extension should now appear in your extensions menu
-
-## Usage
-
-### Quick Start
-
-1. **Open a Google Slides presentation**
-2. **Click the Accio Imago extension icon** in your toolbar
-3. **Click "Start Download Mode"** - the popup will close automatically
-4. **Hover over images** - they will be highlighted with a cyan border
-5. **Click any highlighted image** to download it
-6. **Click the red "⊘ Stop Download Mode" button** when you're done
-
-### Features
-
-- **Automatic Google Slides detection**: Extension only activates on `docs.google.com/presentation/` URLs
-- **Popup auto-closes**: After clicking "Start", the popup closes so you have full screen access
-- **Persistent stop button**: Red button in bottom-right corner is always visible while downloading
-- **Direct downloads**: High-quality image deeplinks download directly to your Downloads folder
-- **GIF support**: Unlike other extensions, Accio Imago can download GIFs and animated images from Google Slides
-- **No tab clutter**: Downloads happen in the background without opening new tabs
-
-## How It Works
-
-- The extension checks that you're on a Google Slides presentation
-- When activated, it injects a content script that monitors mouse movements
-- Only SVG `<image>` elements (how Google Slides renders images) are highlighted
-- Clicking an image extracts its `xlink:href` deeplink and downloads it directly
-- The `filesystem:` URLs used by Google Slides are handled directly by the content script
-- When you click "Stop", all listeners are removed and the page returns to normal
+The extension preserves the bytes it can read and identifies file formats from those bytes. File processing is limited to 256 MiB per input archive and 256 MiB of extracted images. For larger decks, try one slide at a time.
 
 ## Development
 
-### File Structure
+No build dependencies are needed to load the extension. Run `node --test tests/*.test.js` with Node 22+ and Python 3 available. Run `./build.sh` with `zip` and `unzip` installed to create `accio-imago-extension.zip`. Extract the ZIP before loading it manually.
 
-- `extension/manifest.json` - Extension configuration and permissions
-- `extension/popup.html` - Popup UI
-- `extension/popup.js` - Popup logic and UI management
-- `extension/content.js` - Content script (image detection, highlighting, downloads)
-- `extension/sw.js` - Service worker (handles non-filesystem URL downloads)
-- `build.sh` - Script to create distribution zip file
-- `README.md` - User documentation
-- `agent.md` - Developer/agent guide with detailed architecture and technical information
+### Browser tests
 
-### Key Components
+Build the ZIP first. Install `playwright-core` and `fflate` as test dependencies in a separate directory (see `tests/browser.cjs`), set `NODE_PATH` to its `node_modules` and install matching Playwright browser binaries. The extension itself has no runtime dependencies.
 
-**Google Slides Detection** (`isGoogleSlidesUrl()`):
-- Validates that current tab is a Google Slides presentation
-- Disables start button if not on the right URL
+- `node tests/browser.cjs` loads the ZIP in a disposable profile with a simulated Slides page. It checks the real toolbar popup, overlay, drag and Escape behavior, GIF bytes and both ZIPs. Set `CHROMIUM_BIN` to a compatible browser executable to repeat the checks.
+- `node tests/live.cjs` contacts Google and downloads files from a public read-only demo deck. The test deletes its temporary profile and downloads. If the template changes, verify the selected slide and expected media before interpreting failures.
+- `node tests/popup.cjs` checks light and dark modes, English and Simplified Chinese, keyboard navigation, busy feedback and dismissal in Chromium and WebKit. These layout tests simulate extension APIs. Set `WEBKIT_BIN` for an alternate WebKit executable and `CAPTURES` for a screenshot directory.
 
-**Image Detection** (`isImage()`):
-- Detects SVG `<image>` elements with `filesystem:` URLs
-- Only highlights actual image elements, ignores containers
-- HTML `<img>` tags also supported for compatibility
+Before release, also test an editable deck and one where the owner disabled downloads. Check the [store checklist](docs/webstore-privacy-answers.md).
 
-**Download Handler** (`downloadImage()`):
-- Handles `filesystem:` URLs directly from content script
-- Delegates regular HTTP/HTTPS URLs to service worker
-- No new tabs are opened - everything downloads silently
-
-**Cleanup** (`cleanup()`):
-- Removes all event listeners
-- Hides overlay and stop button
-- Resets extension state
-
-### Building & Distribution
-
-To create a distribution zip file for manual installation:
-
-```bash
-./build.sh
-```
-
-This creates `accio-imago-extension.zip` containing only the essential extension files:
-- `content.js`
-- `manifest.json`
-- `popup.html`
-- `popup.js`
-- `sw.js`
-- `logo.png`
-- `icons/` (all icon files)
-
-The zip file can be used for manual installation (see [Installation - Option 2](#option-2-install-from-zip-file-manual-installation) above). The script automatically excludes documentation files (`README.md`, `AGENT.md`) and other non-essential files.
+[Privacy](docs/privacy-policy.md) · [Store materials](docs/webstore-listing.md) · [MIT license](LICENSE)

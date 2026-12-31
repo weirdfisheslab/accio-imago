@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fff; --ink: #143742; --tint: #eff8f9; --muted: #47636c;
+  --link: #105c71; --rule: #d7e5e8; --focus: #007591; --warm: #fff5d9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #102831; --ink: #edf8fb; --tint: #193944; --muted: #b8d3dc;
+    --link: #84d9ee; --rule: #35545e; --focus: #ffc94a; --warm: #473613;
+  }
+}
+* { box-sizing: border-box }
+[hidden], #notice:empty { display: none }
+body {
+  width: 344px; margin: 0; background: var(--paper); color: var(--ink);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+::selection { background: #ffdf85; color: #143742 }
+header, button, aside, footer { display: flex; align-items: center; gap: 10px }
+header { padding: 16px 14px; background: var(--tint); color: var(--muted) }
+h1 { margin: 0; font-size: 20px; letter-spacing: -.03em; color: var(--ink) }
+main { padding: 18px 20px }
+p { margin: 0 }
+#notice:not(:empty) + #actions:not([hidden]) { margin-top: 12px }
+button {
+  background: transparent; border: none; color: inherit; cursor: pointer;
+  font: inherit; font-weight: 600; padding: 11px 8px; width: 100%; text-align: left;
+}
+button:hover { background: var(--tint) }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+button:disabled { opacity: .6; cursor: progress }
+#pick { background: light-dark(#105c71,#15718a); color: white; border-radius: 8px; justify-content: center; padding: 13px; flex-wrap: wrap }
+#pick:hover { background: #0b4657 }
+kbd { font: 12px system-ui; border: 1px solid #8ac6d3; border-radius: 4px; padding: 1px 5px }
+#tip, small { display: block; color: var(--muted); margin-top: 8px; font-size: 13px }
+h2 { margin: 20px 0 4px; font-size: 15px }
+[data-scope] { border-bottom: 1px solid var(--rule); min-height: 44px }
+svg { width: 21px; flex: none; fill: none; stroke: var(--link); stroke-width: 1.7; stroke-linejoin: round }
+footer, aside { justify-content: space-between; padding: 3px 20px; font-size: 13px; flex-wrap: wrap }
+footer { border-top: 1px solid var(--rule) }
+aside { background: var(--warm) }
+#dismiss { width: auto; padding: 5px; min-height: 44px; font-weight: 500 }
+a { color: var(--link); text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px }
+a:hover { color: var(--ink) }

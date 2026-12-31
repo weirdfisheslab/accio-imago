@@ -1,37 +1,28 @@
-Accio Imago — Testi per modulo Privacy (Chrome Web Store)
+Accio Imago — Modulo privacy del Chrome Web Store
 
-Codice remoto
-- Seleziona: "No, non uso codice remoto"
-- Nota: l'estensione non carica né esegue JS remoto; usa solo chiamate HTTPS alle API Supabase.
+Versione di riferimento e controlli prima dell’invio: webstore-privacy-answers.md
+Informativa pubblica in inglese e cinese semplificato: privacy-policy.md
 
-Motivazioni autorizzazioni
-- scripting:
-  "Usata per iniettare lo script di contenuto nella scheda attiva quando l’utente avvia la modalità di download su Google Slides. Serve per evidenziare le immagini e abilitare il click per scaricarle."
+Scopo unico
+Salvare sul dispositivo le immagini di Presentazioni Google, singolarmente
+o in un archivio ZIP per la diapositiva corrente o l’intera presentazione.
 
-- storage:
-  "Usata per salvare localmente il token di accesso dell’utente (login via Supabase) e lo stato dell’interfaccia. Nessun dato viene condiviso con terze parti al di fuori delle chiamate esplicite alle API."
+Codice remoto: no. Tutto il codice eseguibile è incluso nell’estensione.
+Le immagini e il file PowerPoint esportato da Google sono dati.
 
-- downloads:
-  "Usata per avviare il download dei file immagine quando l’utente clicca su un’immagine nella presentazione."
+Autorizzazioni
+- scripting: attivare i controlli per evidenziare e salvare le immagini.
+- downloads: salvare immagini ospitate da Google e contare solo i download
+  completati dall’estensione ai fini dell’invito facoltativo alla recensione.
+- docs.google.com: individuare le immagini in Presentazioni Google e
+  richiedere a Google l’esportazione PowerPoint dell’intera presentazione.
 
-- autorizzazioni host:
-  "Accesso limitato a https://docs.google.com/presentation/* per rilevare le immagini e a https://tbtnsxerhkpuxufaipdc.supabase.co/* per autenticazione e verifica del piano/permessi."
-
-Selezioni "Utilizzo dei dati" (immagine allegata)
-- Seleziona:
-  - Informazioni che consentono l'identificazione personale (email)
-  - Informazioni di autenticazione (codice OTP e token di accesso)
-- Non selezionare:
-  - Informazioni sanitarie
-  - Dati finanziari e di pagamento
-  - Comunicazioni personali
-  - Posizione
-  - Cronologia web
-  - Attività utente
-  - Contenuti dei siti web
-
-Descrizione del singolo scopo
-"Permette di scaricare immagini da presentazioni Google Slides con un click, evidenziando le immagini e avviando il download solo su richiesta dell’utente."
-
-Descrizione (Dettagli del prodotto)
-"Accio Imago consente di scaricare immagini in alta qualità da Google Slides con un solo click. Attiva la modalità download dal popup, passa il mouse sulle immagini per evidenziarle e clicca per salvarle. Funziona solo su presentazioni Google Slides, non raccoglie dati di navigazione e scarica esclusivamente ciò che l’utente seleziona."
+Utilizzo dei dati
+Nessuna raccolta da parte dello sviluppatore. Il browser richiede le immagini
+agli indirizzi forniti da Presentazioni Google. Per l’intera presentazione,
+invia a Google l’identificativo del documento usando la sessione corrente.
+L’estensione elabora i contenuti e le interazioni con il puntatore in locale.
+IndexedDB conserva un solo valore locale: il numero di download completati
+fino a tre, sostituito da un indicatore se l’utente nasconde l’invito a
+recensire l’estensione. Il link facoltativo apre il Chrome Web Store.
+Nessun tracciamento, vendita di dati o uso pubblicitario.

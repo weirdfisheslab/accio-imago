@@ -1,8 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Accio Imago - Download images from Google Slides",
-  "version": "1.1.0",
-  "description": "Download high-quality images from Google Slides with one click.",
+  "minimum_chrome_version": "124",
+  "name": "__MSG_extensionName__",
+  "default_locale": "en",
+  "version": "2.0.0",
+  "description": "__MSG_description__",
   "permissions": [
     "scripting",
     "downloads"
@@ -12,7 +14,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Accio Imago - Download images from Google Slides",
+    "default_title": "__MSG_extensionName__",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
@@ -32,21 +34,21 @@
         "https://docs.google.com/presentation/*"
       ],
       "js": [
+        "images.js",
         "content.js"
       ],
-      "all_frames": true,
-      "run_at": "document_start"
+      "run_at": "document_idle"
     }
   ],
   "background": {
-    "service_worker": "sw.js"
+    "service_worker": "background.js"
   },
   "commands": {
     "toggle-highlight": {
       "suggested_key": {
         "default": "Alt+H"
       },
-      "description": "Toggle image highlighting and download mode"
+      "description": "__MSG_shortcut__"
     }
   }
 }
